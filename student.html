@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Information System </title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f6f9;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+  
+    h2{ text-align: center;}
+    .controls input, .controls select, .controls button {
+      margin: 5px;
+      padding: 8px 12px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    .controls button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+    .controls button:hover {
+      background: #0056b3;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #007bff;
+      color: white;
+    }
+    form {
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid #ccc;
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      margin: 5px;
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .delete-btn { background: #dc3545; }
+    .delete-btn:hover { background: #a71d2a; }
+  </style>
+</head>
+<body>
+  <h1>📘 Student Information System</h1>
+
+  <!-- Filter -->
+  <label for="courseDropdown">Filter by Course: </label>
+  <select id="courseDropdown" onchange="filterByCourse()"></select>
+
+  <!-- Student Table -->
+  <button onclick="filterHonorStudents()">Show Honor Students</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Name</th><th>Course</th><th>Grade</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="studentsBody"></tbody>
+  </table>
+
+  <!-- Add Student Form -->
+  <h2>Add Student</h2>
+  <form id="addStudentForm">
+    <input type="text" id="newName" placeholder="Full Name" required>
+    <input type="text" id="newCourse" placeholder="Course" required>
+    <input type="number" id="newGrade" placeholder="Grade" required>
+    <button type="submit">Add Student</button>
+  </form>
+
+  <!-- Edit Student -->
+  <h2>Edit Student Grade</h2>
+  <form id="editStudentForm">
+    <select id="editStudentDropdown"></select>
+    <input type="number" id="editGrade" placeholder="New Grade" required>
+    <button type="button" onclick="editStudentGrade()">Update Grade</button>
+  </form>
+
+  <script>
+    let students = JSON.parse(localStorage.getItem("students")) || [];
+    let honorMode = false; // track if "Honor Students" filter is active
+
+    // Save to localStorage
+    function saveStudents() {
+      localStorage.setItem("students", JSON.stringify(students));
+    }
+
+    // Display students
+    function displayStudents() {
+      let tableBody = document.getElementById("studentsBody");
+      tableBody.innerHTML = "";
+
+    students.forEach((s, index) => {
+      // Apply honor filter if enabled
+      if (honorMode && s.grade < 85) return;
+
+      let row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${s.name}</td>
+          <td>${s.course}</td>
+          <td>${s.grade}</td>
+          <td><button class="delete-btn" onclick="deleteStudent(${index})">Delete</button></td>
+        `;
+        tableBody.appendChild(row);
+      });
+
+        populateDropdown();       // For edit form
+        populateCourseDropdown(); // For filter dropdown
+    }
+
+
+    // Populate dropdown for editing
+    function populateDropdown() {
+      let dropdown = document.getElementById("editStudentDropdown");
+      dropdown.innerHTML = "";
+      students.forEach((s, index) => {
+        let option = document.createElement("option");
+        option.value = index;
+        option.textContent = `${index + 1} - ${s.name}`;
+        dropdown.appendChild(option);
+      });
+    }
+
+    // Add student
+    document.getElementById("addStudentForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      let name = document.getElementById("newName").value;
+      let course = document.getElementById("newCourse").value;
+      let grade = document.getElementById("newGrade").value;
+      students.push({ name, course, grade });
+      saveStudents();
+      displayStudents();
+      this.reset();
+      });
+    // Toggle Honor Students
+    function filterHonorStudents() {
+      honorMode = !honorMode; // toggle on/off
+      let btn = document.querySelector("button[onclick='filterHonorStudents()']");
+      btn.textContent = honorMode ? "Show All Students" : "Show Honor Students";
+      displayStudents();
+      filterByCourse(); // reapply course filter while in honor mode
+    }
+    // Edit grade
+    function editStudentGrade() {
+      let index = document.getElementById("editStudentDropdown").value;
+      let newGrade = document.getElementById("editGrade").value;
+      students[index].grade = newGrade;
+      saveStudents();
+      displayStudents();
+      document.getElementById("editGrade").value = "";
+    }
+
+    function populateCourseDropdown() {
+      let dropdown = document.getElementById('courseDropdown');
+      dropdown.innerHTML = '<option value="All">All Courses</option>'; 
+
+      let courses = new Set();
+      students.forEach(s => courses.add(s.course));
+
+    courses.forEach(course => {
+      let option = document.createElement('option');
+      option.value = course;
+      option.textContent = course;
+      dropdown.appendChild(option);
+      });
+    }
+
+    function filterByCourse() { 
+    let selectedCourse = document.getElementById('courseDropdown').value;
+    let rows = document.getElementById("studentsBody").getElementsByTagName("tr");
+
+    for (let row of rows) {
+      let course = row.cells[2].textContent;
+      let grade = parseInt(row.cells[3].textContent);
+
+      // Show row only if matches course filter
+      let matchCourse = (selectedCourse === "All" || course === selectedCourse);
+      // Apply honorMode filter too
+      let matchHonor = (!honorMode || grade >= 85);
+
+      row.style.display = (matchCourse && matchHonor) ? "" : "none";
+    }
+  }
+
+    // Delete student
+    function deleteStudent(index) {
+      students.splice(index, 1);
+      saveStudents();
+      displayStudents();
+    }
+
+    // Initial load
+    displayStudents();
+  </script>
+</body>
+</html>
